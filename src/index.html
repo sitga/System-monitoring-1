@@ -18,11 +18,342 @@
             background-color: #1a1a2e;
             color: #eee;
             overflow: hidden;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        
+        body.light-theme {
+            background-color: #f5f5f5;
+            color: #333;
         }
         
         #root {
             width: 100vw;
             height: 100vh;
+        }
+        
+        .toolbar {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        
+        .toolbar-btn {
+            padding: 6px 12px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.1);
+            color: #eee;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+        
+        .light-theme .toolbar-btn {
+            border-color: rgba(0, 0, 0, 0.2);
+            background: rgba(0, 0, 0, 0.05);
+            color: #333;
+        }
+        
+        .toolbar-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .light-theme .toolbar-btn:hover {
+            background: rgba(0, 0, 0, 0.1);
+        }
+        
+        .toolbar-btn.active {
+            background: #4fc3f7;
+            border-color: #4fc3f7;
+            color: #fff;
+        }
+        
+        .toolbar-select {
+            padding: 6px 10px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.1);
+            color: #eee;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .light-theme .toolbar-select {
+            border-color: rgba(0, 0, 0, 0.2);
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+        }
+        
+        .settings-panel {
+            position: fixed;
+            top: 0;
+            right: -350px;
+            width: 350px;
+            height: 100vh;
+            background: rgba(26, 26, 46, 0.98);
+            border-left: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            z-index: 1000;
+            transition: right 0.3s ease;
+            overflow-y: auto;
+        }
+        
+        .light-theme .settings-panel {
+            background: rgba(255, 255, 255, 0.98);
+            border-left-color: rgba(0, 0, 0, 0.1);
+        }
+        
+        .settings-panel.open {
+            right: 0;
+        }
+        
+        .settings-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .light-theme .settings-header {
+            border-bottom-color: rgba(0, 0, 0, 0.1);
+        }
+        
+        .settings-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .settings-close {
+            width: 30px;
+            height: 30px;
+            border: none;
+            background: rgba(255, 255, 255, 0.1);
+            color: #eee;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+        }
+        
+        .light-theme .settings-close {
+            background: rgba(0, 0, 0, 0.1);
+            color: #333;
+        }
+        
+        .settings-section {
+            margin-bottom: 25px;
+        }
+        
+        .settings-section-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #888;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .color-picker-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+        
+        .color-picker-label {
+            font-size: 13px;
+        }
+        
+        .color-picker-input {
+            width: 50px;
+            height: 30px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            background: transparent;
+        }
+        
+        .history-panel {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 200px;
+            background: rgba(26, 26, 46, 0.98);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 15px 20px;
+            z-index: 900;
+            transform: translateY(100%);
+            transition: transform 0.3s ease;
+        }
+        
+        .light-theme .history-panel {
+            background: rgba(255, 255, 255, 0.98);
+            border-top-color: rgba(0, 0, 0, 0.1);
+        }
+        
+        .history-panel.open {
+            transform: translateY(0);
+        }
+        
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .history-title {
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        .history-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .history-chart-container {
+            position: relative;
+            height: 130px;
+        }
+        
+        .history-chart-canvas {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .timeline-slider {
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        .timeline-slider input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+        }
+        
+        .export-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+        
+        .export-modal.open {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .export-modal-content {
+            background: #1a1a2e;
+            border-radius: 12px;
+            padding: 25px;
+            width: 400px;
+            max-width: 90%;
+        }
+        
+        .light-theme .export-modal-content {
+            background: #fff;
+        }
+        
+        .export-modal-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+        
+        .export-range-options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .export-range-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        
+        .light-theme .export-range-option {
+            background: rgba(0, 0, 0, 0.05);
+        }
+        
+        .export-range-option:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .light-theme .export-range-option:hover {
+            background: rgba(0, 0, 0, 0.1);
+        }
+        
+        .export-range-option input[type="radio"] {
+            cursor: pointer;
+        }
+        
+        .export-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+        
+        .export-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        
+        .export-btn.primary {
+            background: #4fc3f7;
+            color: #fff;
+        }
+        
+        .export-btn.secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #eee;
+        }
+        
+        .light-theme .export-btn.secondary {
+            background: rgba(0, 0, 0, 0.1);
+            color: #333;
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #333;
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 8px;
+            z-index: 3000;
+            opacity: 0;
+            transition: all 0.3s;
+        }
+        
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
         }
     </style>
 </head>
@@ -32,7 +363,7 @@
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <script type="text/babel" data-type="module">
-const { useState, useEffect, useRef } = React;
+const { useState, useEffect, useRef, useCallback, useMemo } = React;
 
 const formatBytes = (bytes) => {
     if (bytes === 0) return '0 B';
@@ -42,19 +373,9 @@ const formatBytes = (bytes) => {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 };
 
-const Card = ({ title, value, subtitle, children, gradient }) => {
-    return (
-        <div className="card" style={{ background: gradient }}>
-            <div className="card-header">
-                <h3 className="card-title">{title}</h3>
-                <div className="card-value">{value}</div>
-                {subtitle && <div className="card-subtitle">{subtitle}</div>}
-            </div>
-            <div className="card-content">
-                {children}
-            </div>
-        </div>
-    );
+const formatTime = (timestamp) => {
+    const date = new Date(timestamp);
+    return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 };
 
 const drawRoundRect = (ctx, x, y, width, height, radii) => {
@@ -72,7 +393,49 @@ const drawRoundRect = (ctx, x, y, width, height, radii) => {
     ctx.closePath();
 };
 
-const BarChart = ({ data, width, height, color }) => {
+const themes = {
+    dark: {
+        background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f0f23 100%)',
+        cardBg: '#1a1a2e',
+        cardGradient: 'linear-gradient(135deg, #1e3a5f 0%, #1a1a2e 100%)',
+        cardGradient2: 'linear-gradient(135deg, #2d1f3d 0%, #1a1a2e 100%)',
+        cardGradient3: 'linear-gradient(135deg, #1f3d2d 0%, #1a1a2e 100%)',
+        text: '#eee',
+        textSecondary: '#888',
+        border: 'rgba(255, 255, 255, 0.1)',
+        gridLine: '#2a2a4a',
+        chartBg: '#1a1a2e'
+    },
+    light: {
+        background: 'linear-gradient(135deg, #f5f5f5 0%, #e8e8e8 50%, #f0f0f0 100%)',
+        cardBg: '#ffffff',
+        cardGradient: 'linear-gradient(135deg, #e3f2fd 0%, #ffffff 100%)',
+        cardGradient2: 'linear-gradient(135deg, #f3e5f5 0%, #ffffff 100%)',
+        cardGradient3: 'linear-gradient(135deg, #e8f5e9 0%, #ffffff 100%)',
+        text: '#333',
+        textSecondary: '#666',
+        border: 'rgba(0, 0, 0, 0.1)',
+        gridLine: '#e0e0e0',
+        chartBg: '#ffffff'
+    }
+};
+
+const Card = ({ title, value, subtitle, children, gradient, theme }) => {
+    return (
+        <div className="card" style={{ background: gradient, borderColor: theme.border }}>
+            <div className="card-header">
+                <h3 className="card-title" style={{ color: theme.textSecondary }}>{title}</h3>
+                <div className="card-value" style={{ color: theme.text }}>{value}</div>
+                {subtitle && <div className="card-subtitle" style={{ color: theme.textSecondary }}>{subtitle}</div>}
+            </div>
+            <div className="card-content">
+                {children}
+            </div>
+        </div>
+    );
+};
+
+const BarChart = ({ data, width, height, color, theme }) => {
     const canvasRef = useRef(null);
     const animationRef = useRef(null);
     const currentValuesRef = useRef(data.map(() => 0));
@@ -117,13 +480,13 @@ const BarChart = ({ data, width, height, color }) => {
                 drawRoundRect(ctx, x, y, barWidth, barHeight, [radius, radius, 0, 0]);
                 ctx.fill();
                 
-                ctx.fillStyle = '#888';
+                ctx.fillStyle = theme.textSecondary;
                 ctx.font = '10px sans-serif';
                 ctx.textAlign = 'center';
                 ctx.fillText(item.label, x + barWidth / 2, height - 5);
             });
             
-            ctx.strokeStyle = '#333';
+            ctx.strokeStyle = theme.gridLine;
             ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.moveTo(padding, padding);
@@ -133,13 +496,13 @@ const BarChart = ({ data, width, height, color }) => {
             
             for (let i = 0; i <= 4; i++) {
                 const y = padding + (chartHeight / 4) * i;
-                ctx.strokeStyle = '#333';
+                ctx.strokeStyle = theme.gridLine;
                 ctx.beginPath();
                 ctx.moveTo(padding - 5, y);
                 ctx.lineTo(width - padding, y);
                 ctx.stroke();
                 
-                ctx.fillStyle = '#666';
+                ctx.fillStyle = theme.textSecondary;
                 ctx.font = '10px sans-serif';
                 ctx.textAlign = 'right';
                 ctx.fillText((100 - i * 25) + '%', padding - 8, y + 3);
@@ -155,16 +518,15 @@ const BarChart = ({ data, width, height, color }) => {
                 cancelAnimationFrame(animationRef.current);
             }
         };
-    }, [data, width, height, color]);
+    }, [data, width, height, color, theme]);
     
     return <canvas ref={canvasRef} />;
 };
 
-const LineChart = ({ data, width, height, color, label }) => {
+const LineChart = ({ data, width, height, color, theme, maxPoints = 60 }) => {
     const canvasRef = useRef(null);
     const animationRef = useRef(null);
     const dataHistoryRef = useRef([]);
-    const maxDataPoints = 60;
     
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -182,7 +544,7 @@ const LineChart = ({ data, width, height, color, label }) => {
         if (data.length > 0) {
             const newPoint = data[data.length - 1];
             dataHistoryRef.current.push(newPoint.value);
-            if (dataHistoryRef.current.length > maxDataPoints) {
+            if (dataHistoryRef.current.length > maxPoints) {
                 dataHistoryRef.current.shift();
             }
         }
@@ -194,7 +556,7 @@ const LineChart = ({ data, width, height, color, label }) => {
             const chartWidth = width - padding.left - padding.right;
             const chartHeight = height - padding.top - padding.bottom;
             
-            ctx.strokeStyle = '#333';
+            ctx.strokeStyle = theme.gridLine;
             ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.moveTo(padding.left, padding.top);
@@ -204,13 +566,13 @@ const LineChart = ({ data, width, height, color, label }) => {
             
             for (let i = 0; i <= 4; i++) {
                 const y = padding.top + (chartHeight / 4) * i;
-                ctx.strokeStyle = '#2a2a4a';
+                ctx.strokeStyle = theme.gridLine;
                 ctx.beginPath();
                 ctx.moveTo(padding.left, y);
                 ctx.lineTo(width - padding.right, y);
                 ctx.stroke();
                 
-                ctx.fillStyle = '#666';
+                ctx.fillStyle = theme.textSecondary;
                 ctx.font = '10px sans-serif';
                 ctx.textAlign = 'right';
                 ctx.fillText((100 - i * 25) + '%', padding.left - 8, y + 3);
@@ -226,33 +588,33 @@ const LineChart = ({ data, width, height, color, label }) => {
                 ctx.moveTo(padding.left, height - padding.bottom);
                 
                 history.forEach((value, index) => {
-                    const x = padding.left + (index / (maxDataPoints - 1)) * chartWidth;
+                    const x = padding.left + (index / (maxPoints - 1)) * chartWidth;
                     const y = padding.top + (1 - value / 100) * chartHeight;
                     
                     if (index === 0) {
                         ctx.lineTo(x, y);
                     } else {
-                        const prevX = padding.left + ((index - 1) / (maxDataPoints - 1)) * chartWidth;
+                        const prevX = padding.left + ((index - 1) / (maxPoints - 1)) * chartWidth;
                         const prevY = padding.top + (1 - history[index - 1] / 100) * chartHeight;
                         const cpX = (prevX + x) / 2;
                         ctx.bezierCurveTo(cpX, prevY, cpX, y, x, y);
                     }
                 });
                 
-                ctx.lineTo(padding.left + ((history.length - 1) / (maxDataPoints - 1)) * chartWidth, height - padding.bottom);
+                ctx.lineTo(padding.left + ((history.length - 1) / (maxPoints - 1)) * chartWidth, height - padding.bottom);
                 ctx.closePath();
                 ctx.fillStyle = gradient;
                 ctx.fill();
                 
                 ctx.beginPath();
                 history.forEach((value, index) => {
-                    const x = padding.left + (index / (maxDataPoints - 1)) * chartWidth;
+                    const x = padding.left + (index / (maxPoints - 1)) * chartWidth;
                     const y = padding.top + (1 - value / 100) * chartHeight;
                     
                     if (index === 0) {
                         ctx.moveTo(x, y);
                     } else {
-                        const prevX = padding.left + ((index - 1) / (maxDataPoints - 1)) * chartWidth;
+                        const prevX = padding.left + ((index - 1) / (maxPoints - 1)) * chartWidth;
                         const prevY = padding.top + (1 - history[index - 1] / 100) * chartHeight;
                         const cpX = (prevX + x) / 2;
                         ctx.bezierCurveTo(cpX, prevY, cpX, y, x, y);
@@ -263,7 +625,7 @@ const LineChart = ({ data, width, height, color, label }) => {
                 ctx.stroke();
                 
                 if (history.length > 0) {
-                    const lastX = padding.left + ((history.length - 1) / (maxDataPoints - 1)) * chartWidth;
+                    const lastX = padding.left + ((history.length - 1) / (maxPoints - 1)) * chartWidth;
                     const lastY = padding.top + (1 - history[history.length - 1] / 100) * chartHeight;
                     
                     ctx.beginPath();
@@ -273,12 +635,12 @@ const LineChart = ({ data, width, height, color, label }) => {
                     
                     ctx.beginPath();
                     ctx.arc(lastX, lastY, 3, 0, Math.PI * 2);
-                    ctx.fillStyle = '#1a1a2e';
+                    ctx.fillStyle = theme.chartBg;
                     ctx.fill();
                 }
             }
             
-            ctx.fillStyle = '#888';
+            ctx.fillStyle = theme.textSecondary;
             ctx.font = '11px sans-serif';
             ctx.textAlign = 'center';
             ctx.fillText('时间 (秒)', width / 2, height - 5);
@@ -293,12 +655,12 @@ const LineChart = ({ data, width, height, color, label }) => {
                 cancelAnimationFrame(animationRef.current);
             }
         };
-    }, [data, width, height, color]);
+    }, [data, width, height, color, theme, maxPoints]);
     
     return <canvas ref={canvasRef} />;
 };
 
-const CircularProgress = ({ value, size, strokeWidth, color }) => {
+const CircularProgress = ({ value, size, strokeWidth, color, theme }) => {
     const canvasRef = useRef(null);
     const animationRef = useRef(null);
     const currentValueRef = useRef(0);
@@ -327,7 +689,7 @@ const CircularProgress = ({ value, size, strokeWidth, color }) => {
             
             ctx.beginPath();
             ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
-            ctx.strokeStyle = '#2a2a4a';
+            ctx.strokeStyle = theme.gridLine;
             ctx.lineWidth = strokeWidth;
             ctx.stroke();
             
@@ -348,7 +710,7 @@ const CircularProgress = ({ value, size, strokeWidth, color }) => {
             ctx.lineCap = 'round';
             ctx.stroke();
             
-            ctx.fillStyle = '#fff';
+            ctx.fillStyle = theme.text;
             ctx.font = 'bold 24px sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
@@ -364,9 +726,166 @@ const CircularProgress = ({ value, size, strokeWidth, color }) => {
                 cancelAnimationFrame(animationRef.current);
             }
         };
-    }, [value, size, strokeWidth, color]);
+    }, [value, size, strokeWidth, color, theme]);
     
     return <canvas ref={canvasRef} />;
+};
+
+const HistoryChart = ({ historyData, width, height, colors, theme, currentTime, onTimeChange }) => {
+    const canvasRef = useRef(null);
+    const animationRef = useRef(null);
+    const containerRef = useRef(null);
+    const isDraggingRef = useRef(false);
+    
+    useEffect(() => {
+        const canvas = canvasRef.current;
+        if (!canvas || historyData.length === 0) return;
+        
+        const ctx = canvas.getContext('2d');
+        const dpr = window.devicePixelRatio || 1;
+        
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+        ctx.scale(dpr, dpr);
+        
+        const padding = { top: 10, right: 20, bottom: 25, left: 45 };
+        const chartWidth = width - padding.left - padding.right;
+        const chartHeight = height - padding.top - padding.bottom;
+        
+        const draw = () => {
+            ctx.clearRect(0, 0, width, height);
+            
+            ctx.strokeStyle = theme.gridLine;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(padding.left, padding.top);
+            ctx.lineTo(padding.left, height - padding.bottom);
+            ctx.lineTo(width - padding.right, height - padding.bottom);
+            ctx.stroke();
+            
+            for (let i = 0; i <= 4; i++) {
+                const y = padding.top + (chartHeight / 4) * i;
+                ctx.strokeStyle = theme.gridLine;
+                ctx.beginPath();
+                ctx.moveTo(padding.left, y);
+                ctx.lineTo(width - padding.right, y);
+                ctx.stroke();
+                
+                ctx.fillStyle = theme.textSecondary;
+                ctx.font = '10px sans-serif';
+                ctx.textAlign = 'right';
+                ctx.fillText((100 - i * 25) + '%', padding.left - 5, y + 3);
+            }
+            
+            const dataLen = historyData.length;
+            if (dataLen > 1) {
+                const drawLine = (dataKey, color) => {
+                    ctx.beginPath();
+                    historyData.forEach((point, index) => {
+                        const x = padding.left + (index / (dataLen - 1)) * chartWidth;
+                        const y = padding.top + (1 - point[dataKey] / 100) * chartHeight;
+                        if (index === 0) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    });
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                };
+                
+                drawLine('cpu', colors.cpu);
+                drawLine('memory', colors.memory);
+                drawLine('disk', colors.disk);
+                
+                if (currentTime !== null && currentTime >= 0 && currentTime < dataLen) {
+                    const x = padding.left + (currentTime / (dataLen - 1)) * chartWidth;
+                    
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(x, padding.top);
+                    ctx.lineTo(x, height - padding.bottom);
+                    ctx.stroke();
+                    
+                    const point = historyData[Math.floor(currentTime)];
+                    if (point) {
+                        const yCpu = padding.top + (1 - point.cpu / 100) * chartHeight;
+                        const yMem = padding.top + (1 - point.memory / 100) * chartHeight;
+                        const yDisk = padding.top + (1 - point.disk / 100) * chartHeight;
+                        
+                        [{ y: yCpu, color: colors.cpu }, { y: yMem, color: colors.memory }, { y: yDisk, color: colors.disk }].forEach(({ y, color }) => {
+                            ctx.beginPath();
+                            ctx.arc(x, y, 4, 0, Math.PI * 2);
+                            ctx.fillStyle = color;
+                            ctx.fill();
+                        });
+                    }
+                }
+            }
+            
+            if (historyData.length > 1) {
+                const startTime = formatTime(historyData[0].timestamp);
+                const endTime = formatTime(historyData[historyData.length - 1].timestamp);
+                
+                ctx.fillStyle = theme.textSecondary;
+                ctx.font = '10px sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText(startTime, padding.left, height - 5);
+                ctx.textAlign = 'right';
+                ctx.fillText(endTime, width - padding.right, height - 5);
+            }
+        };
+        
+        draw();
+        
+        return () => {
+            if (animationRef.current) {
+                cancelAnimationFrame(animationRef.current);
+            }
+        };
+    }, [historyData, width, height, colors, theme, currentTime]);
+    
+    const handleClick = (e) => {
+        const rect = canvasRef.current.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const padding = { left: 45, right: 20 };
+        const chartWidth = width - padding.left - padding.right;
+        
+        if (x >= padding.left && x <= width - padding.right && historyData.length > 1) {
+            const ratio = (x - padding.left) / chartWidth;
+            const index = Math.round(ratio * (historyData.length - 1));
+            onTimeChange(Math.max(0, Math.min(historyData.length - 1, index)));
+        }
+    };
+    
+    const handleMouseDown = (e) => {
+        isDraggingRef.current = true;
+        handleClick(e);
+    };
+    
+    const handleMouseMove = (e) => {
+        if (isDraggingRef.current) {
+            handleClick(e);
+        }
+    };
+    
+    const handleMouseUp = () => {
+        isDraggingRef.current = false;
+    };
+    
+    return (
+        <div ref={containerRef} style={{ width, height }}>
+            <canvas 
+                ref={canvasRef}
+                onMouseDown={handleMouseDown}
+                onMouseMove={handleMouseMove}
+                onMouseUp={handleMouseUp}
+                onMouseLeave={handleMouseUp}
+                style={{ cursor: 'crosshair' }}
+            />
+        </div>
+    );
 };
 
 const safeElectronAPI = {
@@ -394,6 +913,47 @@ const safeElectronAPI = {
             }
         }
         return { model: 'System Processor', cores: 8, speed: 3000 };
+    },
+    getConfig: async () => {
+        if (window.electronAPI && window.electronAPI.getConfig) {
+            try {
+                return await window.electronAPI.getConfig();
+            } catch (e) {
+                console.warn('Using fallback config');
+            }
+        }
+        return null;
+    },
+    saveConfig: async (config) => {
+        if (window.electronAPI && window.electronAPI.saveConfig) {
+            try {
+                return await window.electronAPI.saveConfig(config);
+            } catch (e) {
+                console.warn('Failed to save config');
+            }
+        }
+        return false;
+    },
+    toggleMiniWindow: async () => {
+        if (window.electronAPI && window.electronAPI.toggleMiniWindow) {
+            try {
+                return await window.electronAPI.toggleMiniWindow();
+            } catch (e) {
+                console.warn('Failed to toggle mini window');
+            }
+        }
+        return false;
+    },
+    exportCSV: async (data, timeRange) => {
+        if (window.electronAPI && window.electronAPI.exportCSV) {
+            try {
+                return await window.electronAPI.exportCSV(data, timeRange);
+            } catch (e) {
+                console.warn('Failed to export CSV');
+                return { success: false, error: e.message };
+            }
+        }
+        return { success: false, error: 'Electron API not available' };
     }
 };
 
@@ -409,15 +969,73 @@ const App = () => {
     const [cpuInfo, setCpuInfo] = useState({ model: '加载中...', cores: 0 });
     const [isLoading, setIsLoading] = useState(true);
     
+    const [config, setConfig] = useState({
+        theme: 'dark',
+        colors: { cardBg: '#1a1a2e', cpuColor: '#4fc3f7', memoryColor: '#ba68c8', diskColor: '#81c784' },
+        refreshInterval: 1000,
+        chartType: 'line'
+    });
+    const [settingsOpen, setSettingsOpen] = useState(false);
+    const [historyPanelOpen, setHistoryPanelOpen] = useState(false);
+    const [exportModalOpen, setExportModalOpen] = useState(false);
+    const [exportRange, setExportRange] = useState('all');
+    const [miniWindowOpen, setMiniWindowOpen] = useState(false);
+    const [currentTimeIndex, setCurrentTimeIndex] = useState(null);
+    const [toast, setToast] = useState(null);
+    
+    const historyDataRef = useRef([]);
+    const intervalRef = useRef(null);
+    const ONE_HOUR = 60 * 60 * 1000;
+    
+    const currentTheme = useMemo(() => themes[config.theme] || themes.dark, [config.theme]);
+    
+    const showToast = (message) => {
+        setToast(message);
+        setTimeout(() => setToast(null), 3000);
+    };
+    
+    useEffect(() => {
+        const loadConfig = async () => {
+            const savedConfig = await safeElectronAPI.getConfig();
+            if (savedConfig) {
+                setConfig(prev => ({ ...prev, ...savedConfig }));
+            }
+        };
+        loadConfig();
+    }, []);
+    
+    useEffect(() => {
+        safeElectronAPI.saveConfig(config);
+    }, [config]);
+    
+    useEffect(() => {
+        document.body.className = config.theme === 'light' ? 'light-theme' : '';
+    }, [config.theme]);
+    
     useEffect(() => {
         const fetchStats = async () => {
             try {
                 const data = await safeElectronAPI.getSystemStats();
                 setStats(data);
                 
-                setCpuHistory(prev => [...prev, { value: data.cpu, timestamp: data.timestamp }]);
+                const cpuValue = typeof data.cpu === 'number' ? data.cpu : data.cpu.usage || 0;
+                
+                setCpuHistory(prev => [...prev, { value: cpuValue, timestamp: data.timestamp }]);
                 setMemoryHistory(prev => [...prev, { value: data.memory.usage, timestamp: data.timestamp }]);
                 setDiskHistory(prev => [...prev, { value: data.disk.usage, timestamp: data.timestamp }]);
+                
+                const now = Date.now();
+                historyDataRef.current.push({
+                    cpu: cpuValue,
+                    memory: data.memory.usage,
+                    disk: data.disk.usage,
+                    timestamp: data.timestamp
+                });
+                
+                historyDataRef.current = historyDataRef.current.filter(
+                    point => now - point.timestamp <= ONE_HOUR
+                );
+                
                 setIsLoading(false);
             } catch (error) {
                 console.error('Failed to fetch stats:', error);
@@ -437,29 +1055,79 @@ const App = () => {
         fetchCpuInfo();
         fetchStats();
         
-        const interval = setInterval(fetchStats, 1000);
+        if (intervalRef.current) {
+            clearInterval(intervalRef.current);
+        }
+        intervalRef.current = setInterval(fetchStats, config.refreshInterval);
         
-        return () => clearInterval(interval);
-    }, []);
+        return () => {
+            if (intervalRef.current) {
+                clearInterval(intervalRef.current);
+            }
+        };
+    }, [config.refreshInterval]);
     
-    const cpuBarData = [
+    const cpuBarData = useMemo(() => [
         { label: 'CPU', value: typeof stats.cpu === 'number' ? stats.cpu : stats.cpu.usage || 0 }
-    ];
+    ], [stats.cpu]);
     
-    const memoryBarData = [
+    const memoryBarData = useMemo(() => [
         { label: 'RAM', value: stats.memory.usage }
-    ];
+    ], [stats.memory.usage]);
     
-    const diskBarData = [
+    const diskBarData = useMemo(() => [
         { label: 'Disk', value: stats.disk.usage }
-    ];
+    ], [stats.disk.usage]);
+    
+    const handleToggleMiniWindow = async () => {
+        const isOpen = await safeElectronAPI.toggleMiniWindow();
+        setMiniWindowOpen(isOpen);
+    };
+    
+    const handleExport = async () => {
+        let dataToExport = [...historyDataRef.current];
+        
+        if (exportRange !== 'all') {
+            const now = Date.now();
+            let cutoff;
+            switch (exportRange) {
+                case '5min': cutoff = now - 5 * 60 * 1000; break;
+                case '15min': cutoff = now - 15 * 60 * 1000; break;
+                case '30min': cutoff = now - 30 * 60 * 1000; break;
+                case '1hour': cutoff = now - 60 * 60 * 1000; break;
+                default: cutoff = 0;
+            }
+            dataToExport = dataToExport.filter(p => p.timestamp >= cutoff);
+        }
+        
+        if (dataToExport.length === 0) {
+            showToast('没有数据可导出');
+            return;
+        }
+        
+        const result = await safeElectronAPI.exportCSV(dataToExport, exportRange);
+        if (result.success) {
+            showToast(`数据已导出到: ${result.path}`);
+            setExportModalOpen(false);
+        } else {
+            showToast(`导出失败: ${result.error}`);
+        }
+    };
+    
+    const handleTimeChange = (index) => {
+        setCurrentTimeIndex(index);
+    };
+    
+    const selectedHistoryPoint = currentTimeIndex !== null && historyDataRef.current[currentTimeIndex]
+        ? historyDataRef.current[currentTimeIndex]
+        : null;
     
     if (isLoading) {
         return (
-            <div className="app" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '20px' }}>
-                <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#4fc3f7' }}>系统监控面板</div>
-                <div style={{ fontSize: '16px', color: '#888' }}>正在加载中...</div>
-                <div style={{ width: '40px', height: '40px', border: '3px solid #333', borderTop: '3px solid #4fc3f7', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
+            <div className="app" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '20px', background: currentTheme.background }}>
+                <div style={{ fontSize: '24px', fontWeight: 'bold', color: config.colors.cpuColor }}>系统监控面板</div>
+                <div style={{ fontSize: '16px', color: currentTheme.textSecondary }}>正在加载中...</div>
+                <div style={{ width: '40px', height: '40px', border: '3px solid ' + currentTheme.gridLine, borderTop: '3px solid ' + config.colors.cpuColor, borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
                 <style>{`
                     @keyframes spin {
                         0% { transform: rotate(0deg); }
@@ -471,13 +1139,56 @@ const App = () => {
     }
 
     return (
-        <div className="app">
-            <header className="header">
-                <h1 className="header-title">系统监控面板</h1>
-                <div className="header-info">
+        <div className="app" style={{ background: currentTheme.background, paddingBottom: historyPanelOpen ? '220px' : '0' }}>
+            <header className="header" style={{ background: config.theme === 'light' ? 'rgba(255,255,255,0.8)' : 'rgba(0, 0, 0, 0.3)', borderColor: currentTheme.border }}>
+                <h1 className="header-title" style={{ background: `linear-gradient(90deg, ${config.colors.cpuColor}, ${config.colors.memoryColor}, ${config.colors.diskColor})`, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>系统监控面板</h1>
+                <div className="header-info" style={{ color: currentTheme.textSecondary }}>
                     <span>{cpuInfo.model}</span>
                     <span className="divider">|</span>
                     <span>{cpuInfo.cores} 核心</span>
+                </div>
+                <div className="toolbar">
+                    <select 
+                        className="toolbar-select"
+                        value={config.chartType}
+                        onChange={(e) => setConfig(prev => ({ ...prev, chartType: e.target.value }))}
+                    >
+                        <option value="line">折线图</option>
+                        <option value="bar">条形图</option>
+                    </select>
+                    <select 
+                        className="toolbar-select"
+                        value={config.refreshInterval}
+                        onChange={(e) => setConfig(prev => ({ ...prev, refreshInterval: parseInt(e.target.value) }))}
+                    >
+                        <option value={1000}>1秒刷新</option>
+                        <option value={2000}>2秒刷新</option>
+                        <option value={5000}>5秒刷新</option>
+                    </select>
+                    <button 
+                        className={`toolbar-btn ${historyPanelOpen ? 'active' : ''}`}
+                        onClick={() => setHistoryPanelOpen(!historyPanelOpen)}
+                    >
+                        历史回放
+                    </button>
+                    <button 
+                        className={`toolbar-btn ${miniWindowOpen ? 'active' : ''}`}
+                        onClick={handleToggleMiniWindow}
+                    >
+                        迷你窗口
+                    </button>
+                    <button 
+                        className="toolbar-btn"
+                        onClick={() => setExportModalOpen(true)}
+                    >
+                        导出数据
+                    </button>
+                    <button 
+                        className={`toolbar-btn ${settingsOpen ? 'active' : ''}`}
+                        onClick={() => setSettingsOpen(!settingsOpen)}
+                    >
+                        设置
+                    </button>
                 </div>
             </header>
             
@@ -486,7 +1197,8 @@ const App = () => {
                     <Card 
                         title="CPU 使用率" 
                         value={typeof stats.cpu === 'number' ? stats.cpu.toFixed(1) + '%' : (stats.cpu.usage || 0).toFixed(1) + '%'}
-                        gradient="linear-gradient(135deg, #1e3a5f 0%, #1a1a2e 100%)"
+                        gradient={currentTheme.cardGradient}
+                        theme={currentTheme}
                     >
                         <div className="card-body">
                             <div className="chart-row">
@@ -494,15 +1206,27 @@ const App = () => {
                                     value={typeof stats.cpu === 'number' ? stats.cpu : stats.cpu.usage || 0} 
                                     size={120} 
                                     strokeWidth={10} 
-                                    color="#4fc3f7" 
+                                    color={config.colors.cpuColor}
+                                    theme={currentTheme}
                                 />
                                 <div className="bar-chart-container">
-                                    <BarChart 
-                                        data={cpuBarData} 
-                                        width={200} 
-                                        height={150} 
-                                        color="#4fc3f7" 
-                                    />
+                                    {config.chartType === 'bar' ? (
+                                        <BarChart 
+                                            data={cpuBarData} 
+                                            width={200} 
+                                            height={150} 
+                                            color={config.colors.cpuColor}
+                                            theme={currentTheme}
+                                        />
+                                    ) : (
+                                        <LineChart 
+                                            data={cpuHistory} 
+                                            width={200} 
+                                            height={150} 
+                                            color={config.colors.cpuColor}
+                                            theme={currentTheme}
+                                        />
+                                    )}
                                 </div>
                             </div>
                             <div className="line-chart-container">
@@ -510,8 +1234,8 @@ const App = () => {
                                     data={cpuHistory} 
                                     width={380} 
                                     height={120} 
-                                    color="#4fc3f7"
-                                    label="CPU"
+                                    color={config.colors.cpuColor}
+                                    theme={currentTheme}
                                 />
                             </div>
                         </div>
@@ -521,7 +1245,8 @@ const App = () => {
                         title="内存使用率" 
                         value={stats.memory.usage.toFixed(1) + '%'}
                         subtitle={'已用: ' + formatBytes(stats.memory.used) + ' / 总计: ' + formatBytes(stats.memory.total)}
-                        gradient="linear-gradient(135deg, #2d1f3d 0%, #1a1a2e 100%)"
+                        gradient={currentTheme.cardGradient2}
+                        theme={currentTheme}
                     >
                         <div className="card-body">
                             <div className="chart-row">
@@ -529,15 +1254,27 @@ const App = () => {
                                     value={stats.memory.usage} 
                                     size={120} 
                                     strokeWidth={10} 
-                                    color="#ba68c8" 
+                                    color={config.colors.memoryColor}
+                                    theme={currentTheme}
                                 />
                                 <div className="bar-chart-container">
-                                    <BarChart 
-                                        data={memoryBarData} 
-                                        width={200} 
-                                        height={150} 
-                                        color="#ba68c8" 
-                                    />
+                                    {config.chartType === 'bar' ? (
+                                        <BarChart 
+                                            data={memoryBarData} 
+                                            width={200} 
+                                            height={150} 
+                                            color={config.colors.memoryColor}
+                                            theme={currentTheme}
+                                        />
+                                    ) : (
+                                        <LineChart 
+                                            data={memoryHistory} 
+                                            width={200} 
+                                            height={150} 
+                                            color={config.colors.memoryColor}
+                                            theme={currentTheme}
+                                        />
+                                    )}
                                 </div>
                             </div>
                             <div className="line-chart-container">
@@ -545,8 +1282,8 @@ const App = () => {
                                     data={memoryHistory} 
                                     width={380} 
                                     height={120} 
-                                    color="#ba68c8"
-                                    label="Memory"
+                                    color={config.colors.memoryColor}
+                                    theme={currentTheme}
                                 />
                             </div>
                         </div>
@@ -556,7 +1293,8 @@ const App = () => {
                         title="磁盘使用率" 
                         value={stats.disk.usage.toFixed(1) + '%'}
                         subtitle={'已用: ' + formatBytes(stats.disk.used) + ' / 总计: ' + formatBytes(stats.disk.total)}
-                        gradient="linear-gradient(135deg, #1f3d2d 0%, #1a1a2e 100%)"
+                        gradient={currentTheme.cardGradient3}
+                        theme={currentTheme}
                     >
                         <div className="card-body">
                             <div className="chart-row">
@@ -564,15 +1302,27 @@ const App = () => {
                                     value={stats.disk.usage} 
                                     size={120} 
                                     strokeWidth={10} 
-                                    color="#81c784" 
+                                    color={config.colors.diskColor}
+                                    theme={currentTheme}
                                 />
                                 <div className="bar-chart-container">
-                                    <BarChart 
-                                        data={diskBarData} 
-                                        width={200} 
-                                        height={150} 
-                                        color="#81c784" 
-                                    />
+                                    {config.chartType === 'bar' ? (
+                                        <BarChart 
+                                            data={diskBarData} 
+                                            width={200} 
+                                            height={150} 
+                                            color={config.colors.diskColor}
+                                            theme={currentTheme}
+                                        />
+                                    ) : (
+                                        <LineChart 
+                                            data={diskHistory} 
+                                            width={200} 
+                                            height={150} 
+                                            color={config.colors.diskColor}
+                                            theme={currentTheme}
+                                        />
+                                    )}
                                 </div>
                             </div>
                             <div className="line-chart-container">
@@ -580,8 +1330,8 @@ const App = () => {
                                     data={diskHistory} 
                                     width={380} 
                                     height={120} 
-                                    color="#81c784"
-                                    label="Disk"
+                                    color={config.colors.diskColor}
+                                    theme={currentTheme}
                                 />
                             </div>
                         </div>
@@ -589,11 +1339,187 @@ const App = () => {
                 </div>
             </main>
             
-            <footer className="footer">
-                <span>实时刷新间隔: 1秒</span>
-                <span className="divider">|</span>
-                <span>数据点: {cpuHistory.length}</span>
-            </footer>
+            <div className={`settings-panel ${settingsOpen ? 'open' : ''}`}>
+                <div className="settings-header">
+                    <span className="settings-title" style={{ color: currentTheme.text }}>设置</span>
+                    <button className="settings-close" onClick={() => setSettingsOpen(false)}>×</button>
+                </div>
+                
+                <div className="settings-section">
+                    <div className="settings-section-title">主题</div>
+                    <div style={{ display: 'flex', gap: '10px' }}>
+                        <button 
+                            className={`toolbar-btn ${config.theme === 'dark' ? 'active' : ''}`}
+                            onClick={() => setConfig(prev => ({ ...prev, theme: 'dark' }))}
+                            style={{ flex: 1 }}
+                        >
+                            深色主题
+                        </button>
+                        <button 
+                            className={`toolbar-btn ${config.theme === 'light' ? 'active' : ''}`}
+                            onClick={() => setConfig(prev => ({ ...prev, theme: 'light' }))}
+                            style={{ flex: 1 }}
+                        >
+                            浅色主题
+                        </button>
+                    </div>
+                </div>
+                
+                <div className="settings-section">
+                    <div className="settings-section-title">自定义配色</div>
+                    <div className="color-picker-row">
+                        <span className="color-picker-label" style={{ color: currentTheme.text }}>CPU 颜色</span>
+                        <input 
+                            type="color" 
+                            className="color-picker-input"
+                            value={config.colors.cpuColor}
+                            onChange={(e) => setConfig(prev => ({ 
+                                ...prev, 
+                                colors: { ...prev.colors, cpuColor: e.target.value }
+                            }))}
+                        />
+                    </div>
+                    <div className="color-picker-row">
+                        <span className="color-picker-label" style={{ color: currentTheme.text }}>内存颜色</span>
+                        <input 
+                            type="color" 
+                            className="color-picker-input"
+                            value={config.colors.memoryColor}
+                            onChange={(e) => setConfig(prev => ({ 
+                                ...prev, 
+                                colors: { ...prev.colors, memoryColor: e.target.value }
+                            }))}
+                        />
+                    </div>
+                    <div className="color-picker-row">
+                        <span className="color-picker-label" style={{ color: currentTheme.text }}>磁盘颜色</span>
+                        <input 
+                            type="color" 
+                            className="color-picker-input"
+                            value={config.colors.diskColor}
+                            onChange={(e) => setConfig(prev => ({ 
+                                ...prev, 
+                                colors: { ...prev.colors, diskColor: e.target.value }
+                            }))}
+                        />
+                    </div>
+                </div>
+                
+                <div className="settings-section">
+                    <div className="settings-section-title">图表设置</div>
+                    <div className="color-picker-row">
+                        <span className="color-picker-label" style={{ color: currentTheme.text }}>图表类型</span>
+                        <select 
+                            className="toolbar-select"
+                            value={config.chartType}
+                            onChange={(e) => setConfig(prev => ({ ...prev, chartType: e.target.value }))}
+                        >
+                            <option value="line">折线图</option>
+                            <option value="bar">条形图</option>
+                        </select>
+                    </div>
+                    <div className="color-picker-row">
+                        <span className="color-picker-label" style={{ color: currentTheme.text }}>刷新频率</span>
+                        <select 
+                            className="toolbar-select"
+                            value={config.refreshInterval}
+                            onChange={(e) => setConfig(prev => ({ ...prev, refreshInterval: parseInt(e.target.value) }))}
+                        >
+                            <option value={1000}>1秒</option>
+                            <option value={2000}>2秒</option>
+                            <option value={5000}>5秒</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <div className={`history-panel ${historyPanelOpen ? 'open' : ''}`}>
+                <div className="history-header">
+                    <span className="history-title" style={{ color: currentTheme.text }}>
+                        历史数据回放 
+                        {selectedHistoryPoint && (
+                            <span style={{ marginLeft: '15px', fontSize: '12px', color: currentTheme.textSecondary }}>
+                                {formatTime(selectedHistoryPoint.timestamp)} - 
+                                CPU: {selectedHistoryPoint.cpu.toFixed(1)}% | 
+                                内存: {selectedHistoryPoint.memory.toFixed(1)}% | 
+                                磁盘: {selectedHistoryPoint.disk.toFixed(1)}%
+                            </span>
+                        )}
+                    </span>
+                    <div className="history-controls">
+                        <span style={{ fontSize: '12px', color: currentTheme.textSecondary }}>
+                            数据点: {historyDataRef.current.length} (最近1小时)
+                        </span>
+                    </div>
+                </div>
+                <div className="history-chart-container">
+                    <HistoryChart 
+                        historyData={historyDataRef.current}
+                        width={window.innerWidth - 40}
+                        height={130}
+                        colors={{ cpu: config.colors.cpuColor, memory: config.colors.memoryColor, disk: config.colors.diskColor }}
+                        theme={currentTheme}
+                        currentTime={currentTimeIndex}
+                        onTimeChange={handleTimeChange}
+                    />
+                </div>
+            </div>
+            
+            <div className={`export-modal ${exportModalOpen ? 'open' : ''}`} onClick={() => setExportModalOpen(false)}>
+                <div className="export-modal-content" onClick={(e) => e.stopPropagation()}>
+                    <div className="export-modal-title" style={{ color: currentTheme.text }}>导出监控数据</div>
+                    <div className="export-range-options">
+                        <label className="export-range-option">
+                            <input 
+                                type="radio" 
+                                name="exportRange" 
+                                value="all" 
+                                checked={exportRange === 'all'}
+                                onChange={() => setExportRange('all')}
+                            />
+                            <span style={{ color: currentTheme.text }}>全部数据 (最近1小时)</span>
+                        </label>
+                        <label className="export-range-option">
+                            <input 
+                                type="radio" 
+                                name="exportRange" 
+                                value="5min" 
+                                checked={exportRange === '5min'}
+                                onChange={() => setExportRange('5min')}
+                            />
+                            <span style={{ color: currentTheme.text }}>最近5分钟</span>
+                        </label>
+                        <label className="export-range-option">
+                            <input 
+                                type="radio" 
+                                name="exportRange" 
+                                value="15min" 
+                                checked={exportRange === '15min'}
+                                onChange={() => setExportRange('15min')}
+                            />
+                            <span style={{ color: currentTheme.text }}>最近15分钟</span>
+                        </label>
+                        <label className="export-range-option">
+                            <input 
+                                type="radio" 
+                                name="exportRange" 
+                                value="30min" 
+                                checked={exportRange === '30min'}
+                                onChange={() => setExportRange('30min')}
+                            />
+                            <span style={{ color: currentTheme.text }}>最近30分钟</span>
+                        </label>
+                    </div>
+                    <div className="export-buttons">
+                        <button className="export-btn secondary" onClick={() => setExportModalOpen(false)}>取消</button>
+                        <button className="export-btn primary" onClick={handleExport}>导出到桌面</button>
+                    </div>
+                </div>
+            </div>
+            
+            {toast && (
+                <div className="toast show">{toast}</div>
+            )}
         </div>
     );
 };

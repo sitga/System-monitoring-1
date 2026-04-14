@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://unpkg.com;">
+    <title>迷你监控</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #eee;
+            overflow: hidden;
+            user-select: none;
+            -webkit-app-region: drag;
+        }
+        
+        .mini-container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 8px;
+        }
+        
+        .mini-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px 8px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 6px;
+            margin-bottom: 6px;
+        }
+        
+        .mini-title {
+            font-size: 11px;
+            font-weight: 600;
+            color: #4fc3f7;
+        }
+        
+        .mini-close {
+            -webkit-app-region: no-drag;
+            width: 18px;
+            height: 18px;
+            border: none;
+            background: rgba(255, 255, 255, 0.1);
+            color: #888;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 12px;
+            line-height: 18px;
+            text-align: center;
+            transition: all 0.2s;
+        }
+        
+        .mini-close:hover {
+            background: #ff5252;
+            color: #fff;
+        }
+        
+        .mini-stats {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        
+        .mini-stat {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            padding: 6px 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .mini-stat-label {
+            font-size: 10px;
+            font-weight: 600;
+            color: #888;
+            width: 50px;
+        }
+        
+        .mini-stat-label.cpu { color: #4fc3f7; }
+        .mini-stat-label.memory { color: #ba68c8; }
+        
+        .mini-stat-value {
+            font-size: 16px;
+            font-weight: 700;
+            color: #fff;
+            min-width: 55px;
+            text-align: right;
+        }
+        
+        .mini-stat-bar {
+            flex: 1;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        
+        .mini-stat-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+        
+        .mini-stat-fill.cpu { background: linear-gradient(90deg, #4fc3f7, #29b6f6); }
+        .mini-stat-fill.memory { background: linear-gradient(90deg, #ba68c8, #ab47bc); }
+        
+        .mini-chart {
+            height: 40px;
+            margin-top: 4px;
+        }
+        
+        .mini-chart canvas {
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+    <div class="mini-container">
+        <div class="mini-header">
+            <span class="mini-title">系统监控</span>
+            <button class="mini-close" id="closeBtn">×</button>
+        </div>
+        <div class="mini-stats">
+            <div class="mini-stat">
+                <span class="mini-stat-label cpu">CPU</span>
+                <span class="mini-stat-value" id="cpuValue">0%</span>
+                <div class="mini-stat-bar">
+                    <div class="mini-stat-fill cpu" id="cpuBar" style="width: 0%"></div>
+                </div>
+            </div>
+            <div class="mini-stat">
+                <span class="mini-stat-label memory">内存</span>
+                <span class="mini-stat-value" id="memValue">0%</span>
+                <div class="mini-stat-bar">
+                    <div class="mini-stat-fill memory" id="memBar" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+        <div class="mini-chart">
+            <canvas id="miniChart"></canvas>
+        </div>
+    </div>
+    
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script>
+        const cpuValueEl = document.getElementById('cpuValue');
+        const memValueEl = document.getElementById('memValue');
+        const cpuBarEl = document.getElementById('cpuBar');
+        const memBarEl = document.getElementById('memBar');
+        const closeBtn = document.getElementById('closeBtn');
+        const canvas = document.getElementById('miniChart');
+        const ctx = canvas.getContext('2d');
+        
+        const cpuHistory = [];
+        const memHistory = [];
+        const maxPoints = 60;
+        
+        closeBtn.addEventListener('click', () => {
+            window.close();
+        });
+        
+        function resizeCanvas() {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+        }
+        
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        
+        function drawChart() {
+            const width = canvas.width / (window.devicePixelRatio || 1);
+            const height = canvas.height / (window.devicePixelRatio || 1);
+            
+            ctx.clearRect(0, 0, width, height);
+            
+            const padding = 2;
+            const chartWidth = width - padding * 2;
+            const chartHeight = height - padding * 2;
+            
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 4; i++) {
+                const y = padding + (chartHeight / 4) * i;
+                ctx.beginPath();
+                ctx.moveTo(padding, y);
+                ctx.lineTo(width - padding, y);
+                ctx.stroke();
+            }
+            
+            function drawLine(history, color) {
+                if (history.length < 2) return;
+                
+                ctx.beginPath();
+                history.forEach((value, index) => {
+                    const x = padding + (index / (maxPoints - 1)) * chartWidth;
+                    const y = padding + (1 - value / 100) * chartHeight;
+                    if (index === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                });
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            }
+            
+            drawLine(cpuHistory, '#4fc3f7');
+            drawLine(memHistory, '#ba68c8');
+        }
+        
+        async function updateStats() {
+            try {
+                if (window.electronAPI && window.electronAPI.getSystemStats) {
+                    const stats = await window.electronAPI.getSystemStats();
+                    
+                    const cpuUsage = typeof stats.cpu === 'number' ? stats.cpu : stats.cpu.usage || 0;
+                    const memUsage = stats.memory.usage;
+                    
+                    cpuValueEl.textContent = cpuUsage.toFixed(1) + '%';
+                    memValueEl.textContent = memUsage.toFixed(1) + '%';
+                    cpuBarEl.style.width = cpuUsage + '%';
+                    memBarEl.style.width = memUsage + '%';
+                    
+                    cpuHistory.push(cpuUsage);
+                    memHistory.push(memUsage);
+                    
+                    if (cpuHistory.length > maxPoints) {
+                        cpuHistory.shift();
+                        memHistory.shift();
+                    }
+                    
+                    drawChart();
+                }
+            } catch (e) {
+                console.error('Failed to get stats:', e);
+            }
+        }
+        
+        updateStats();
+        setInterval(updateStats, 1000);
+    </script>
+</body>
+</html>
