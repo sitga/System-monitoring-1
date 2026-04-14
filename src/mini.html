@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://unpkg.com;">
+    <title>迷你监控</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: rgba(26, 26, 46, 0.95);
+            color: #eee;
+            overflow: hidden;
+            border-radius: 12px;
+            user-select: none;
+        }
+        
+        .mini-container {
+            width: 280px;
+            height: 160px;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+            cursor: move;
+        }
+        
+        .mini-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            cursor: default;
+        }
+        
+        .mini-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .mini-controls {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .mini-btn {
+            width: 20px;
+            height: 20px;
+            border: none;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            color: #888;
+            font-size: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        
+        .mini-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+        }
+        
+        .mini-content {
+            flex: 1;
+            display: flex;
+            gap: 8px;
+        }
+        
+        .mini-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            padding: 8px;
+        }
+        
+        .mini-item-label {
+            font-size: 10px;
+            color: #666;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+        }
+        
+        .mini-item-value {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        
+        .mini-item-chart {
+            width: 100%;
+            height: 40px;
+        }
+        
+        /* 浅色主题 */
+        body.light-theme {
+            background: rgba(245, 245, 245, 0.95);
+            color: #333;
+        }
+        
+        body.light-theme .mini-container {
+            border-color: rgba(0, 0, 0, 0.1);
+        }
+        
+        body.light-theme .mini-title {
+            color: #666;
+        }
+        
+        body.light-theme .mini-btn {
+            background: rgba(0, 0, 0, 0.1);
+            color: #666;
+        }
+        
+        body.light-theme .mini-btn:hover {
+            background: rgba(0, 0, 0, 0.2);
+            color: #333;
+        }
+        
+        body.light-theme .mini-item {
+            background: rgba(0, 0, 0, 0.05);
+        }
+        
+        body.light-theme .mini-item-label {
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+    <div class="mini-container" id="miniContainer">
+        <div class="mini-header">
+            <div class="mini-title">系统监控</div>
+            <div class="mini-controls">
+                <button class="mini-btn" id="expandBtn" title="展开主窗口">⛶</button>
+                <button class="mini-btn" id="closeBtn" title="关闭">✕</button>
+            </div>
+        </div>
+        <div class="mini-content">
+            <div class="mini-item">
+                <div class="mini-item-label">CPU</div>
+                <div class="mini-item-value" id="cpuValue" style="color: #4fc3f7;">0%</div>
+                <canvas class="mini-item-chart" id="cpuChart"></canvas>
+            </div>
+            <div class="mini-item">
+                <div class="mini-item-label">内存</div>
+                <div class="mini-item-value" id="memoryValue" style="color: #ba68c8;">0%</div>
+                <canvas class="mini-item-chart" id="memoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script type="text/babel" data-type="module">
+const { useState, useEffect, useRef } = React;
+
+// 迷你图表组件
+const MiniChart = ({ data, color, canvasId }) => {
+    const canvasRef = useRef(null);
+    const dataRef = useRef([]);
+    
+    useEffect(() => {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        
+        canvasRef.current = canvas;
+        const ctx = canvas.getContext('2d');
+        const dpr = window.devicePixelRatio || 1;
+        
+        canvas.width = canvas.offsetWidth * dpr;
+        canvas.height = canvas.offsetHeight * dpr;
+        ctx.scale(dpr, dpr);
+        
+        const draw = () => {
+            const width = canvas.offsetWidth;
+            const height = canvas.offsetHeight;
+            
+            ctx.clearRect(0, 0, width, height);
+            
+            const history = dataRef.current;
+            if (history.length < 2) return;
+            
+            const padding = 2;
+            const chartWidth = width - padding * 2;
+            const chartHeight = height - padding * 2;
+            
+            // 绘制填充区域
+            const gradient = ctx.createLinearGradient(0, padding, 0, height - padding);
+            gradient.addColorStop(0, color + '60');
+            gradient.addColorStop(1, color + '10');
+            
+            ctx.beginPath();
+            ctx.moveTo(padding, height - padding);
+            
+            history.forEach((value, index) => {
+                const x = padding + (index / (history.length - 1)) * chartWidth;
+                const y = padding + (1 - value / 100) * chartHeight;
+                
+                if (index === 0) {
+                    ctx.lineTo(x, y);
+                } else {
+                    const prevX = padding + ((index - 1) / (history.length - 1)) * chartWidth;
+                    const prevY = padding + (1 - history[index - 1] / 100) * chartHeight;
+                    const cpX = (prevX + x) / 2;
+                    ctx.bezierCurveTo(cpX, prevY, cpX, y, x, y);
+                }
+            });
+            
+            ctx.lineTo(padding + chartWidth, height - padding);
+            ctx.closePath();
+            ctx.fillStyle = gradient;
+            ctx.fill();
+            
+            // 绘制线条
+            ctx.beginPath();
+            history.forEach((value, index) => {
+                const x = padding + (index / (history.length - 1)) * chartWidth;
+                const y = padding + (1 - value / 100) * chartHeight;
+                
+                if (index === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    const prevX = padding + ((index - 1) / (history.length - 1)) * chartWidth;
+                    const prevY = padding + (1 - history[index - 1] / 100) * chartHeight;
+                    const cpX = (prevX + x) / 2;
+                    ctx.bezierCurveTo(cpX, prevY, cpX, y, x, y);
+                }
+            });
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+        };
+        
+        const interval = setInterval(draw, 100);
+        
+        return () => clearInterval(interval);
+    }, [canvasId, color]);
+    
+    useEffect(() => {
+        if (data !== undefined) {
+            dataRef.current.push(data);
+            if (dataRef.current.length > 30) {
+                dataRef.current.shift();
+            }
+        }
+    }, [data]);
+    
+    return null;
+};
+
+// 主应用
+const MiniApp = () => {
+    const [cpu, setCpu] = useState(0);
+    const [memory, setMemory] = useState(0);
+    const [config, setConfig] = useState(null);
+    
+    useEffect(() => {
+        // 加载配置
+        const loadConfig = async () => {
+            if (window.electronAPI?.getConfig) {
+                const cfg = await window.electronAPI.getConfig();
+                setConfig(cfg);
+                if (cfg.theme === 'light') {
+                    document.body.classList.add('light-theme');
+                }
+            }
+        };
+        loadConfig();
+        
+        // 获取数据
+        const fetchData = async () => {
+            if (window.electronAPI?.getSystemStats) {
+                try {
+                    const stats = await window.electronAPI.getSystemStats();
+                    setCpu(stats.cpu);
+                    setMemory(stats.memory.usage);
+                } catch (e) {
+                    // 使用模拟数据
+                    setCpu(30 + Math.random() * 20);
+                    setMemory(50 + Math.random() * 15);
+                }
+            } else {
+                setCpu(30 + Math.random() * 20);
+                setMemory(50 + Math.random() * 15);
+            }
+        };
+        
+        fetchData();
+        const interval = setInterval(fetchData, 1000);
+        
+        return () => clearInterval(interval);
+    }, []);
+    
+    // 按钮事件
+    useEffect(() => {
+        const expandBtn = document.getElementById('expandBtn');
+        const closeBtn = document.getElementById('closeBtn');
+        
+        if (expandBtn) {
+            expandBtn.addEventListener('click', () => {
+                if (window.electronAPI?.closeMiniWindow) {
+                    window.electronAPI.closeMiniWindow();
+                }
+            });
+        }
+        
+        if (closeBtn) {
+            closeBtn.addEventListener('click', () => {
+                window.close();
+            });
+        }
+    }, []);
+    
+    const colors = config?.customColors || {
+        cpuLine: '#4fc3f7',
+        memoryLine: '#ba68c8'
+    };
+    
+    return (
+        <>
+            <div className="mini-item-value" id="cpuValue" style={{ color: colors.cpuLine }}>
+                {cpu.toFixed(1)}%
+            </div>
+            <div className="mini-item-value" id="memoryValue" style={{ color: colors.memoryLine }}>
+                {memory.toFixed(1)}%
+            </div>
+            <MiniChart data={cpu} color={colors.cpuLine} canvasId="cpuChart" />
+            <MiniChart data={memory} color={colors.memoryLine} canvasId="memoryChart" />
+        </>
+    );
+};
+
+// 渲染
+const root = ReactDOM.createRoot(document.getElementById('miniContainer'));
+root.render(<MiniApp />);
+    </script>
+    
+    <script>
+        // 简单的非React版本作为后备
+        document.addEventListener('DOMContentLoaded', () => {
+            const cpuValue = document.getElementById('cpuValue');
+            const memoryValue = document.getElementById('memoryValue');
+            const cpuCanvas = document.getElementById('cpuChart');
+            const memoryCanvas = document.getElementById('memoryChart');
+            
+            const cpuCtx = cpuCanvas.getContext('2d');
+            const memoryCtx = memoryCanvas.getContext('2d');
+            
+            const dpr = window.devicePixelRatio || 1;
+            cpuCanvas.width = cpuCanvas.offsetWidth * dpr;
+            cpuCanvas.height = cpuCanvas.offsetHeight * dpr;
+            memoryCanvas.width = memoryCanvas.offsetWidth * dpr;
+            memoryCanvas.height = memoryCanvas.offsetHeight * dpr;
+            cpuCtx.scale(dpr, dpr);
+            memoryCtx.scale(dpr, dpr);
+            
+            const cpuHistory = [];
+            const memoryHistory = [];
+            
+            const drawChart = (ctx, history, color, width, height) => {
+                ctx.clearRect(0, 0, width, height);
+                
+                if (history.length < 2) return;
+                
+                const padding = 2;
+                const chartWidth = width - padding * 2;
+                const chartHeight = height - padding * 2;
+                
+                // 填充
+                const gradient = ctx.createLinearGradient(0, padding, 0, height - padding);
+                gradient.addColorStop(0, color + '60');
+                gradient.addColorStop(1, color + '10');
+                
+                ctx.beginPath();
+                ctx.moveTo(padding, height - padding);
+                
+                history.forEach((value, index) => {
+                    const x = padding + (index / (history.length - 1)) * chartWidth;
+                    const y = padding + (1 - value / 100) * chartHeight;
+                    
+                    if (index === 0) {
+                        ctx.lineTo(x, y);
+                    } else {
+                        const prevX = padding + ((index - 1) / (history.length - 1)) * chartWidth;
+                        const prevY = padding + (1 - history[index - 1] / 100) * chartHeight;
+                        const cpX = (prevX + x) / 2;
+                        ctx.bezierCurveTo(cpX, prevY, cpX, y, x, y);
+                    }
+                });
+                
+                ctx.lineTo(padding + chartWidth, height - padding);
+                ctx.closePath();
+                ctx.fillStyle = gradient;
+                ctx.fill();
+                
+                // 线条
+                ctx.beginPath();
+                history.forEach((value, index) => {
+                    const x = padding + (index / (history.length - 1)) * chartWidth;
+                    const y = padding + (1 - value / 100) * chartHeight;
+                    
+                    if (index === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        const prevX = padding + ((index - 1) / (history.length - 1)) * chartWidth;
+                        const prevY = padding + (1 - history[index - 1] / 100) * chartHeight;
+                        const cpX = (prevX + x) / 2;
+                        ctx.bezierCurveTo(cpX, prevY, cpX, y, x, y);
+                    }
+                });
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            };
+            
+            const fetchData = async () => {
+                let cpu = 30 + Math.random() * 20;
+                let memory = 50 + Math.random() * 15;
+                
+                if (window.electronAPI?.getSystemStats) {
+                    try {
+                        const stats = await window.electronAPI.getSystemStats();
+                        cpu = stats.cpu;
+                        memory = stats.memory.usage;
+                    } catch (e) {}
+                }
+                
+                cpuValue.textContent = cpu.toFixed(1) + '%';
+                memoryValue.textContent = memory.toFixed(1) + '%';
+                
+                cpuHistory.push(cpu);
+                memoryHistory.push(memory);
+                
+                if (cpuHistory.length > 30) cpuHistory.shift();
+                if (memoryHistory.length > 30) memoryHistory.shift();
+                
+                drawChart(cpuCtx, cpuHistory, '#4fc3f7', cpuCanvas.offsetWidth, cpuCanvas.offsetHeight);
+                drawChart(memoryCtx, memoryHistory, '#ba68c8', memoryCanvas.offsetWidth, memoryCanvas.offsetHeight);
+            };
+            
+            fetchData();
+            setInterval(fetchData, 1000);
+        });
+        
+        // 按钮事件
+        document.getElementById('expandBtn').addEventListener('click', () => {
+            if (window.electronAPI?.closeMiniWindow) {
+                window.electronAPI.closeMiniWindow();
+            }
+        });
+        
+        document.getElementById('closeBtn').addEventListener('click', () => {
+            window.close();
+        });
+    </script>
+</body>
+</html>
