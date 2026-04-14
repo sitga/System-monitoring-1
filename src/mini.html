@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Mini Monitor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: rgba(26, 26, 46, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            overflow: hidden;
+            -webkit-app-region: drag;
+        }
+        .mini-container {
+            width: 200px;
+            height: 120px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            -webkit-app-region: no-drag;
+        }
+        .title {
+            color: #fff;
+            font-size: 11px;
+            font-weight: 600;
+            opacity: 0.8;
+        }
+        .close-btn {
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: #fff;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            -webkit-app-region: no-drag;
+        }
+        .close-btn:hover {
+            background: rgba(255,100,100,0.5);
+        }
+        .expand-btn {
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: #fff;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            -webkit-app-region: no-drag;
+        }
+        .expand-btn:hover {
+            background: rgba(100,200,255,0.5);
+        }
+        .stats-row {
+            display: flex;
+            gap: 8px;
+            flex: 1;
+        }
+        .stat-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .stat-label {
+            color: #888;
+            font-size: 9px;
+            margin-bottom: 4px;
+        }
+        canvas {
+            display: block;
+        }
+        .buttons {
+            display: flex;
+            gap: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="mini-container">
+        <div class="header">
+            <span class="title">系统监控</span>
+            <div class="buttons">
+                <button class="expand-btn" id="expandBtn">□</button>
+                <button class="close-btn" id="closeBtn">×</button>
+            </div>
+        </div>
+        <div class="stats-row">
+            <div class="stat-item">
+                <span class="stat-label">CPU</span>
+                <canvas id="cpuCanvas" width="70" height="50"></canvas>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">内存</span>
+                <canvas id="memoryCanvas" width="70" height="50"></canvas>
+            </div>
+        </div>
+    </div>
+    <script>
+        const safeElectronAPI = {
+            onStatsUpdate: (callback) => {
+                if (window.electronAPI && window.electronAPI.onStatsUpdate) {
+                    window.electronAPI.onStatsUpdate(callback);
+                } else {
+                    setInterval(() => {
+                        callback({
+                            cpu: 25 + Math.random() * 30,
+                            memory: { usage: 55 + Math.random() * 20 },
+                            timestamp: Date.now()
+                        });
+                    }, 1000);
+                }
+            },
+            closeMiniWindow: () => window.electronAPI?.closeMiniWindow?.(),
+            toggleMainWindow: () => window.electronAPI?.toggleMainWindow?.()
+        };
+
+        function drawMiniChart(canvas, value, color) {
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
+            const dpr = window.devicePixelRatio || 1;
+            
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            canvas.style.width = width + 'px';
+            canvas.style.height = height + 'px';
+            ctx.scale(dpr, dpr);
+            
+            ctx.clearRect(0, 0, width, height);
+            
+            if (!canvas.history) canvas.history = [];
+            canvas.history.push(value);
+            if (canvas.history.length > 30) canvas.history.shift();
+            
+            const history = canvas.history;
+            
+            if (history.length > 1) {
+                ctx.beginPath();
+                history.forEach((v, i) => {
+                    const x = (i / 29) * width;
+                    const y = height - (v / 100) * (height - 15);
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                });
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+            
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 14px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(Math.round(value) + '%', width / 2, height - 2);
+        }
+
+        const cpuCanvas = document.getElementById('cpuCanvas');
+        const memoryCanvas = document.getElementById('memoryCanvas');
+
+        safeElectronAPI.onStatsUpdate((stats) => {
+            drawMiniChart(cpuCanvas, stats.cpu, '#4fc3f7');
+            drawMiniChart(memoryCanvas, stats.memory.usage, '#ba68c8');
+        });
+
+        document.getElementById('closeBtn').addEventListener('click', () => {
+            safeElectronAPI.closeMiniWindow();
+        });
+
+        document.getElementById('expandBtn').addEventListener('click', () => {
+            safeElectronAPI.toggleMainWindow();
+        });
+    </script>
+</body>
+</html>
