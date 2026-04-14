@@ -32,7 +32,7 @@
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <script type="text/babel" data-type="module">
-const { useState, useEffect, useRef } = React;
+const { useState, useEffect, useRef, useCallback } = React;
 
 const formatBytes = (bytes) => {
     if (bytes === 0) return '0 B';
@@ -42,9 +42,17 @@ const formatBytes = (bytes) => {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 };
 
-const Card = ({ title, value, subtitle, children, gradient }) => {
+const formatSpeed = (bytesPerSecond) => {
+    if (bytesPerSecond === 0) return '0 KB/s';
+    const k = 1024;
+    if (bytesPerSecond < k) return bytesPerSecond.toFixed(1) + ' B/s';
+    if (bytesPerSecond < k * k) return (bytesPerSecond / k).toFixed(1) + ' KB/s';
+    return (bytesPerSecond / (k * k)).toFixed(2) + ' MB/s';
+};
+
+const Card = ({ title, value, subtitle, children, gradient, isAlert, alertType }) => {
     return (
-        <div className="card" style={{ background: gradient }}>
+        <div className={`card ${isAlert ? 'card-alert ' + alertType : ''}`} style={{ background: gradient }}>
             <div className="card-header">
                 <h3 className="card-title">{title}</h3>
                 <div className="card-value">{value}</div>
@@ -72,7 +80,7 @@ const drawRoundRect = (ctx, x, y, width, height, radii) => {
     ctx.closePath();
 };
 
-const BarChart = ({ data, width, height, color }) => {
+const BarChart = ({ data, width, height, color, isAlert }) => {
     const canvasRef = useRef(null);
     const animationRef = useRef(null);
     const currentValuesRef = useRef(data.map(() => 0));
@@ -100,6 +108,8 @@ const BarChart = ({ data, width, height, color }) => {
             const barWidth = (chartWidth / barCount) * 0.6;
             const gap = (chartWidth / barCount) * 0.4;
             
+            const barColor = isAlert ? '#ff4444' : color;
+            
             data.forEach((item, index) => {
                 const targetValue = item.value;
                 currentValuesRef.current[index] += (targetValue - currentValuesRef.current[index]) * 0.1;
@@ -109,8 +119,8 @@ const BarChart = ({ data, width, height, color }) => {
                 const y = height - padding - barHeight;
                 
                 const gradient = ctx.createLinearGradient(x, y, x, height - padding);
-                gradient.addColorStop(0, color);
-                gradient.addColorStop(1, color + '40');
+                gradient.addColorStop(0, barColor);
+                gradient.addColorStop(1, barColor + '40');
                 
                 ctx.fillStyle = gradient;
                 const radius = Math.min(4, barWidth / 2);
@@ -155,12 +165,12 @@ const BarChart = ({ data, width, height, color }) => {
                 cancelAnimationFrame(animationRef.current);
             }
         };
-    }, [data, width, height, color]);
+    }, [data, width, height, color, isAlert]);
     
     return <canvas ref={canvasRef} />;
 };
 
-const LineChart = ({ data, width, height, color, label }) => {
+const LineChart = ({ data, width, height, color, label, isAlert, maxValue }) => {
     const canvasRef = useRef(null);
     const animationRef = useRef(null);
     const dataHistoryRef = useRef([]);
@@ -213,27 +223,32 @@ const LineChart = ({ data, width, height, color, label }) => {
                 ctx.fillStyle = '#666';
                 ctx.font = '10px sans-serif';
                 ctx.textAlign = 'right';
-                ctx.fillText((100 - i * 25) + '%', padding.left - 8, y + 3);
+                const displayValue = maxValue ? Math.round((maxValue / 4) * (4 - i)) : (100 - i * 25);
+                ctx.fillText(displayValue + (maxValue ? '' : '%'), padding.left - 8, y + 3);
             }
             
+            const lineColor = isAlert ? '#ff4444' : color;
             const history = dataHistoryRef.current;
+            
             if (history.length > 1) {
                 const gradient = ctx.createLinearGradient(0, padding.top, 0, height - padding.bottom);
-                gradient.addColorStop(0, color + '60');
-                gradient.addColorStop(1, color + '05');
+                gradient.addColorStop(0, lineColor + '60');
+                gradient.addColorStop(1, lineColor + '05');
                 
                 ctx.beginPath();
                 ctx.moveTo(padding.left, height - padding.bottom);
                 
                 history.forEach((value, index) => {
                     const x = padding.left + (index / (maxDataPoints - 1)) * chartWidth;
-                    const y = padding.top + (1 - value / 100) * chartHeight;
+                    const normalizedValue = maxValue ? Math.min(value / maxValue, 1) : value / 100;
+                    const y = padding.top + (1 - normalizedValue) * chartHeight;
                     
                     if (index === 0) {
                         ctx.lineTo(x, y);
                     } else {
                         const prevX = padding.left + ((index - 1) / (maxDataPoints - 1)) * chartWidth;
-                        const prevY = padding.top + (1 - history[index - 1] / 100) * chartHeight;
+                        const prevNormalizedValue = maxValue ? Math.min(history[index - 1] / maxValue, 1) : history[index - 1] / 100;
+                        const prevY = padding.top + (1 - prevNormalizedValue) * chartHeight;
                         const cpX = (prevX + x) / 2;
                         ctx.bezierCurveTo(cpX, prevY, cpX, y, x, y);
                     }
@@ -247,28 +262,31 @@ const LineChart = ({ data, width, height, color, label }) => {
                 ctx.beginPath();
                 history.forEach((value, index) => {
                     const x = padding.left + (index / (maxDataPoints - 1)) * chartWidth;
-                    const y = padding.top + (1 - value / 100) * chartHeight;
+                    const normalizedValue = maxValue ? Math.min(value / maxValue, 1) : value / 100;
+                    const y = padding.top + (1 - normalizedValue) * chartHeight;
                     
                     if (index === 0) {
                         ctx.moveTo(x, y);
                     } else {
                         const prevX = padding.left + ((index - 1) / (maxDataPoints - 1)) * chartWidth;
-                        const prevY = padding.top + (1 - history[index - 1] / 100) * chartHeight;
+                        const prevNormalizedValue = maxValue ? Math.min(history[index - 1] / maxValue, 1) : history[index - 1] / 100;
+                        const prevY = padding.top + (1 - prevNormalizedValue) * chartHeight;
                         const cpX = (prevX + x) / 2;
                         ctx.bezierCurveTo(cpX, prevY, cpX, y, x, y);
                     }
                 });
-                ctx.strokeStyle = color;
+                ctx.strokeStyle = lineColor;
                 ctx.lineWidth = 2;
                 ctx.stroke();
                 
                 if (history.length > 0) {
                     const lastX = padding.left + ((history.length - 1) / (maxDataPoints - 1)) * chartWidth;
-                    const lastY = padding.top + (1 - history[history.length - 1] / 100) * chartHeight;
+                    const lastNormalizedValue = maxValue ? Math.min(history[history.length - 1] / maxValue, 1) : history[history.length - 1] / 100;
+                    const lastY = padding.top + (1 - lastNormalizedValue) * chartHeight;
                     
                     ctx.beginPath();
                     ctx.arc(lastX, lastY, 5, 0, Math.PI * 2);
-                    ctx.fillStyle = color;
+                    ctx.fillStyle = lineColor;
                     ctx.fill();
                     
                     ctx.beginPath();
@@ -293,12 +311,12 @@ const LineChart = ({ data, width, height, color, label }) => {
                 cancelAnimationFrame(animationRef.current);
             }
         };
-    }, [data, width, height, color]);
+    }, [data, width, height, color, isAlert, maxValue]);
     
     return <canvas ref={canvasRef} />;
 };
 
-const CircularProgress = ({ value, size, strokeWidth, color }) => {
+const CircularProgress = ({ value, size, strokeWidth, color, isAlert }) => {
     const canvasRef = useRef(null);
     const animationRef = useRef(null);
     const currentValueRef = useRef(0);
@@ -320,6 +338,8 @@ const CircularProgress = ({ value, size, strokeWidth, color }) => {
         const centerY = size / 2;
         const radius = (size - strokeWidth) / 2;
         
+        const progressColor = isAlert ? '#ff4444' : color;
+        
         const animate = () => {
             currentValueRef.current += (value - currentValueRef.current) * 0.08;
             
@@ -332,8 +352,8 @@ const CircularProgress = ({ value, size, strokeWidth, color }) => {
             ctx.stroke();
             
             const gradient = ctx.createLinearGradient(0, 0, size, size);
-            gradient.addColorStop(0, color);
-            gradient.addColorStop(1, color + 'aa');
+            gradient.addColorStop(0, progressColor);
+            gradient.addColorStop(1, progressColor + 'aa');
             
             ctx.beginPath();
             ctx.arc(
@@ -364,9 +384,236 @@ const CircularProgress = ({ value, size, strokeWidth, color }) => {
                 cancelAnimationFrame(animationRef.current);
             }
         };
-    }, [value, size, strokeWidth, color]);
+    }, [value, size, strokeWidth, color, isAlert]);
     
     return <canvas ref={canvasRef} />;
+};
+
+const NetworkLineChart = ({ uploadData, downloadData, width, height }) => {
+    const canvasRef = useRef(null);
+    const animationRef = useRef(null);
+    const uploadHistoryRef = useRef([]);
+    const downloadHistoryRef = useRef([]);
+    const maxDataPoints = 60;
+    const maxSpeedRef = useRef(100 * 1024);
+    
+    useEffect(() => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        
+        const ctx = canvas.getContext('2d');
+        const dpr = window.devicePixelRatio || 1;
+        
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+        ctx.scale(dpr, dpr);
+        
+        if (uploadData.length > 0) {
+            const newUpload = uploadData[uploadData.length - 1].value;
+            const newDownload = downloadData[downloadData.length - 1].value;
+            
+            uploadHistoryRef.current.push(newUpload);
+            downloadHistoryRef.current.push(newDownload);
+            
+            if (uploadHistoryRef.current.length > maxDataPoints) {
+                uploadHistoryRef.current.shift();
+                downloadHistoryRef.current.shift();
+            }
+            
+            const maxCurrent = Math.max(
+                ...uploadHistoryRef.current,
+                ...downloadHistoryRef.current,
+                1024
+            );
+            maxSpeedRef.current = Math.max(maxSpeedRef.current * 0.95, maxCurrent * 1.1);
+        }
+        
+        const animate = () => {
+            ctx.clearRect(0, 0, width, height);
+            
+            const padding = { top: 20, right: 20, bottom: 30, left: 60 };
+            const chartWidth = width - padding.left - padding.right;
+            const chartHeight = height - padding.top - padding.bottom;
+            
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(padding.left, padding.top);
+            ctx.lineTo(padding.left, height - padding.bottom);
+            ctx.lineTo(width - padding.right, height - padding.bottom);
+            ctx.stroke();
+            
+            for (let i = 0; i <= 4; i++) {
+                const y = padding.top + (chartHeight / 4) * i;
+                ctx.strokeStyle = '#2a2a4a';
+                ctx.beginPath();
+                ctx.moveTo(padding.left, y);
+                ctx.lineTo(width - padding.right, y);
+                ctx.stroke();
+                
+                ctx.fillStyle = '#666';
+                ctx.font = '10px sans-serif';
+                ctx.textAlign = 'right';
+                const displayValue = formatSpeed(maxSpeedRef.current * (1 - i / 4));
+                ctx.fillText(displayValue, padding.left - 8, y + 3);
+            }
+            
+            const drawLine = (history, color) => {
+                if (history.length < 2) return;
+                
+                ctx.beginPath();
+                history.forEach((value, index) => {
+                    const x = padding.left + (index / (maxDataPoints - 1)) * chartWidth;
+                    const normalizedValue = value / maxSpeedRef.current;
+                    const y = padding.top + (1 - normalizedValue) * chartHeight;
+                    
+                    if (index === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        const prevX = padding.left + ((index - 1) / (maxDataPoints - 1)) * chartWidth;
+                        const prevNormalizedValue = history[index - 1] / maxSpeedRef.current;
+                        const prevY = padding.top + (1 - prevNormalizedValue) * chartHeight;
+                        const cpX = (prevX + x) / 2;
+                        ctx.bezierCurveTo(cpX, prevY, cpX, y, x, y);
+                    }
+                });
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            };
+            
+            drawLine(uploadHistoryRef.current, '#ff9800');
+            drawLine(downloadHistoryRef.current, '#4fc3f7');
+            
+            if (uploadHistoryRef.current.length > 0) {
+                const lastIndex = uploadHistoryRef.current.length - 1;
+                
+                const uploadX = padding.left + (lastIndex / (maxDataPoints - 1)) * chartWidth;
+                const uploadY = padding.top + (1 - uploadHistoryRef.current[lastIndex] / maxSpeedRef.current) * chartHeight;
+                
+                ctx.beginPath();
+                ctx.arc(uploadX, uploadY, 4, 0, Math.PI * 2);
+                ctx.fillStyle = '#ff9800';
+                ctx.fill();
+                
+                const downloadX = padding.left + (lastIndex / (maxDataPoints - 1)) * chartWidth;
+                const downloadY = padding.top + (1 - downloadHistoryRef.current[lastIndex] / maxSpeedRef.current) * chartHeight;
+                
+                ctx.beginPath();
+                ctx.arc(downloadX, downloadY, 4, 0, Math.PI * 2);
+                ctx.fillStyle = '#4fc3f7';
+                ctx.fill();
+            }
+            
+            ctx.fillStyle = '#888';
+            ctx.font = '11px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('时间 (秒)', width / 2, height - 5);
+            
+            animationRef.current = requestAnimationFrame(animate);
+        };
+        
+        animate();
+        
+        return () => {
+            if (animationRef.current) {
+                cancelAnimationFrame(animationRef.current);
+            }
+        };
+    }, [uploadData, downloadData, width, height]);
+    
+    return <canvas ref={canvasRef} />;
+};
+
+const ProcessList = ({ processes, onKillProcess }) => {
+    return (
+        <div className="process-list">
+            <div className="process-header">
+                <span>进程名</span>
+                <span>PID</span>
+                <span>CPU</span>
+                <span>内存</span>
+                <span>操作</span>
+            </div>
+            {processes.map((proc, index) => (
+                <div key={proc.pid} className="process-item">
+                    <span className="process-name" title={proc.name}>
+                        {index + 1}. {proc.name.length > 20 ? proc.name.substring(0, 20) + '...' : proc.name}
+                    </span>
+                    <span className="process-pid">{proc.pid}</span>
+                    <span className="process-cpu">{proc.cpu.toFixed(1)}%</span>
+                    <span className="process-mem">{formatBytes(proc.memory)}</span>
+                    <button 
+                        className="kill-btn"
+                        onClick={() => onKillProcess(proc.pid)}
+                        title="结束进程"
+                    >
+                        ✕
+                    </button>
+                </div>
+            ))}
+        </div>
+    );
+};
+
+const ThresholdSettings = ({ thresholds, onThresholdChange }) => {
+    const [isOpen, setIsOpen] = useState(false);
+    
+    return (
+        <div className="threshold-settings">
+            <button className="settings-btn" onClick={() => setIsOpen(!isOpen)}>
+                ⚙️ 告警设置
+            </button>
+            {isOpen && (
+                <div className="settings-panel">
+                    <h4>告警阈值设置 (%)</h4>
+                    <div className="threshold-item">
+                        <label>CPU:</label>
+                        <input 
+                            type="number" 
+                            min="0" 
+                            max="100" 
+                            value={thresholds.cpu}
+                            onChange={(e) => onThresholdChange('cpu', parseInt(e.target.value) || 0)}
+                        />
+                    </div>
+                    <div className="threshold-item">
+                        <label>内存:</label>
+                        <input 
+                            type="number" 
+                            min="0" 
+                            max="100" 
+                            value={thresholds.memory}
+                            onChange={(e) => onThresholdChange('memory', parseInt(e.target.value) || 0)}
+                        />
+                    </div>
+                    <div className="threshold-item">
+                        <label>磁盘:</label>
+                        <input 
+                            type="number" 
+                            min="0" 
+                            max="100" 
+                            value={thresholds.disk}
+                            onChange={(e) => onThresholdChange('disk', parseInt(e.target.value) || 0)}
+                        />
+                    </div>
+                    <div className="threshold-item">
+                        <label>GPU:</label>
+                        <input 
+                            type="number" 
+                            min="0" 
+                            max="100" 
+                            value={thresholds.gpu}
+                            onChange={(e) => onThresholdChange('gpu', parseInt(e.target.value) || 0)}
+                        />
+                    </div>
+                    <button className="close-btn" onClick={() => setIsOpen(false)}>关闭</button>
+                </div>
+            )}
+        </div>
+    );
 };
 
 const safeElectronAPI = {
@@ -382,6 +629,15 @@ const safeElectronAPI = {
             cpu: 25 + Math.random() * 30,
             memory: { usage: 55 + Math.random() * 20, total: 17179869184, used: 9663676416, free: 7516192768 },
             disk: { usage: 65 + Math.random() * 15, total: 512000000000, used: 332800000000, free: 179200000000 },
+            gpu: { name: 'NVIDIA GeForce RTX 3060', usage: 30 + Math.random() * 40, memoryTotal: 12884901888, memoryUsed: 4294967296, memoryFree: 8589934592 },
+            network: { upload: Math.random() * 50000, download: Math.random() * 200000 },
+            processes: [
+                { name: 'chrome.exe', pid: 1234, cpu: 15.5, memory: 524288000 },
+                { name: 'node.exe', pid: 5678, cpu: 8.2, memory: 268435456 },
+                { name: 'vscode.exe', pid: 9012, cpu: 5.1, memory: 402653184 },
+                { name: 'explorer.exe', pid: 3456, cpu: 2.3, memory: 134217728 },
+                { name: 'electron.exe', pid: 7890, cpu: 1.8, memory: 201326592 }
+            ],
             timestamp: Date.now()
         };
     },
@@ -394,6 +650,28 @@ const safeElectronAPI = {
             }
         }
         return { model: 'System Processor', cores: 8, speed: 3000 };
+    },
+    killProcess: async (pid) => {
+        if (window.electronAPI && window.electronAPI.killProcess) {
+            try {
+                return await window.electronAPI.killProcess(pid);
+            } catch (e) {
+                console.warn('Failed to kill process:', e);
+                return { success: false, message: e.message };
+            }
+        }
+        return { success: false, message: 'Not supported in browser' };
+    },
+    sendNotification: async (title, body) => {
+        if (window.electronAPI && window.electronAPI.sendNotification) {
+            try {
+                return await window.electronAPI.sendNotification(title, body);
+            } catch (e) {
+                console.warn('Failed to send notification:', e);
+            }
+        }
+        console.log(`[Notification] ${title}: ${body}`);
+        return { success: true };
     }
 };
 
@@ -401,13 +679,93 @@ const App = () => {
     const [stats, setStats] = useState({
         cpu: 0,
         memory: { usage: 0, total: 0, used: 0, free: 0 },
-        disk: { usage: 0, total: 0, used: 0, free: 0 }
+        disk: { usage: 0, total: 0, used: 0, free: 0 },
+        gpu: { name: 'Loading...', usage: 0, memoryTotal: 0, memoryUsed: 0, memoryFree: 0 },
+        network: { upload: 0, download: 0 },
+        processes: []
     });
     const [cpuHistory, setCpuHistory] = useState([]);
     const [memoryHistory, setMemoryHistory] = useState([]);
     const [diskHistory, setDiskHistory] = useState([]);
+    const [gpuHistory, setGpuHistory] = useState([]);
+    const [uploadHistory, setUploadHistory] = useState([]);
+    const [downloadHistory, setDownloadHistory] = useState([]);
     const [cpuInfo, setCpuInfo] = useState({ model: '加载中...', cores: 0 });
     const [isLoading, setIsLoading] = useState(true);
+    const [networkPeak, setNetworkPeak] = useState({ upload: 0, download: 0 });
+    
+    const [thresholds, setThresholds] = useState({
+        cpu: 80,
+        memory: 85,
+        disk: 90,
+        gpu: 85
+    });
+    
+    const [alerts, setAlerts] = useState({
+        cpu: false,
+        memory: false,
+        disk: false,
+        gpu: false
+    });
+    
+    const lastAlertTime = useRef({
+        cpu: 0,
+        memory: 0,
+        disk: 0,
+        gpu: 0
+    });
+    
+    const handleThresholdChange = (type, value) => {
+        setThresholds(prev => ({ ...prev, [type]: value }));
+    };
+    
+    const checkAlerts = useCallback((newStats) => {
+        const newAlerts = {
+            cpu: newStats.cpu > thresholds.cpu,
+            memory: newStats.memory.usage > thresholds.memory,
+            disk: newStats.disk.usage > thresholds.disk,
+            gpu: newStats.gpu.usage > thresholds.gpu
+        };
+        
+        const now = Date.now();
+        const alertCooldown = 30000;
+        
+        Object.keys(newAlerts).forEach(key => {
+            if (newAlerts[key] && !alerts[key] && now - lastAlertTime.current[key] > alertCooldown) {
+                const titles = {
+                    cpu: 'CPU 使用率告警',
+                    memory: '内存使用率告警',
+                    disk: '磁盘使用率告警',
+                    gpu: 'GPU 使用率告警'
+                };
+                const values = {
+                    cpu: newStats.cpu.toFixed(1) + '%',
+                    memory: newStats.memory.usage.toFixed(1) + '%',
+                    disk: newStats.disk.usage.toFixed(1) + '%',
+                    gpu: newStats.gpu.usage.toFixed(1) + '%'
+                };
+                
+                safeElectronAPI.sendNotification(
+                    titles[key],
+                    `${titles[key]}超过阈值 (${thresholds[key]}%), 当前: ${values[key]}`
+                );
+                lastAlertTime.current[key] = now;
+            }
+        });
+        
+        setAlerts(newAlerts);
+    }, [thresholds, alerts]);
+    
+    const handleKillProcess = async (pid) => {
+        if (confirm(`确定要结束进程 ${pid} 吗?`)) {
+            const result = await safeElectronAPI.killProcess(pid);
+            if (result.success) {
+                alert(result.message);
+            } else {
+                alert('结束进程失败: ' + result.message);
+            }
+        }
+    };
     
     useEffect(() => {
         const fetchStats = async () => {
@@ -418,6 +776,16 @@ const App = () => {
                 setCpuHistory(prev => [...prev, { value: data.cpu, timestamp: data.timestamp }]);
                 setMemoryHistory(prev => [...prev, { value: data.memory.usage, timestamp: data.timestamp }]);
                 setDiskHistory(prev => [...prev, { value: data.disk.usage, timestamp: data.timestamp }]);
+                setGpuHistory(prev => [...prev, { value: data.gpu.usage, timestamp: data.timestamp }]);
+                setUploadHistory(prev => [...prev, { value: data.network.upload, timestamp: data.timestamp }]);
+                setDownloadHistory(prev => [...prev, { value: data.network.download, timestamp: data.timestamp }]);
+                
+                setNetworkPeak(prev => ({
+                    upload: Math.max(prev.upload, data.network.upload),
+                    download: Math.max(prev.download, data.network.download)
+                }));
+                
+                checkAlerts(data);
                 setIsLoading(false);
             } catch (error) {
                 console.error('Failed to fetch stats:', error);
@@ -440,7 +808,7 @@ const App = () => {
         const interval = setInterval(fetchStats, 1000);
         
         return () => clearInterval(interval);
-    }, []);
+    }, [checkAlerts]);
     
     const cpuBarData = [
         { label: 'CPU', value: typeof stats.cpu === 'number' ? stats.cpu : stats.cpu.usage || 0 }
@@ -452,6 +820,10 @@ const App = () => {
     
     const diskBarData = [
         { label: 'Disk', value: stats.disk.usage }
+    ];
+    
+    const gpuBarData = [
+        { label: 'GPU', value: stats.gpu.usage }
     ];
     
     if (isLoading) {
@@ -478,6 +850,8 @@ const App = () => {
                     <span>{cpuInfo.model}</span>
                     <span className="divider">|</span>
                     <span>{cpuInfo.cores} 核心</span>
+                    <span className="divider">|</span>
+                    <ThresholdSettings thresholds={thresholds} onThresholdChange={handleThresholdChange} />
                 </div>
             </header>
             
@@ -486,7 +860,10 @@ const App = () => {
                     <Card 
                         title="CPU 使用率" 
                         value={typeof stats.cpu === 'number' ? stats.cpu.toFixed(1) + '%' : (stats.cpu.usage || 0).toFixed(1) + '%'}
+                        subtitle={`阈值: ${thresholds.cpu}%`}
                         gradient="linear-gradient(135deg, #1e3a5f 0%, #1a1a2e 100%)"
+                        isAlert={alerts.cpu}
+                        alertType="cpu"
                     >
                         <div className="card-body">
                             <div className="chart-row">
@@ -495,6 +872,7 @@ const App = () => {
                                     size={120} 
                                     strokeWidth={10} 
                                     color="#4fc3f7" 
+                                    isAlert={alerts.cpu}
                                 />
                                 <div className="bar-chart-container">
                                     <BarChart 
@@ -502,6 +880,7 @@ const App = () => {
                                         width={200} 
                                         height={150} 
                                         color="#4fc3f7" 
+                                        isAlert={alerts.cpu}
                                     />
                                 </div>
                             </div>
@@ -512,6 +891,7 @@ const App = () => {
                                     height={120} 
                                     color="#4fc3f7"
                                     label="CPU"
+                                    isAlert={alerts.cpu}
                                 />
                             </div>
                         </div>
@@ -520,8 +900,10 @@ const App = () => {
                     <Card 
                         title="内存使用率" 
                         value={stats.memory.usage.toFixed(1) + '%'}
-                        subtitle={'已用: ' + formatBytes(stats.memory.used) + ' / 总计: ' + formatBytes(stats.memory.total)}
+                        subtitle={`已用: ${formatBytes(stats.memory.used)} / 总计: ${formatBytes(stats.memory.total)} | 阈值: ${thresholds.memory}%`}
                         gradient="linear-gradient(135deg, #2d1f3d 0%, #1a1a2e 100%)"
+                        isAlert={alerts.memory}
+                        alertType="memory"
                     >
                         <div className="card-body">
                             <div className="chart-row">
@@ -530,6 +912,7 @@ const App = () => {
                                     size={120} 
                                     strokeWidth={10} 
                                     color="#ba68c8" 
+                                    isAlert={alerts.memory}
                                 />
                                 <div className="bar-chart-container">
                                     <BarChart 
@@ -537,6 +920,7 @@ const App = () => {
                                         width={200} 
                                         height={150} 
                                         color="#ba68c8" 
+                                        isAlert={alerts.memory}
                                     />
                                 </div>
                             </div>
@@ -547,6 +931,7 @@ const App = () => {
                                     height={120} 
                                     color="#ba68c8"
                                     label="Memory"
+                                    isAlert={alerts.memory}
                                 />
                             </div>
                         </div>
@@ -555,8 +940,10 @@ const App = () => {
                     <Card 
                         title="磁盘使用率" 
                         value={stats.disk.usage.toFixed(1) + '%'}
-                        subtitle={'已用: ' + formatBytes(stats.disk.used) + ' / 总计: ' + formatBytes(stats.disk.total)}
+                        subtitle={`已用: ${formatBytes(stats.disk.used)} / 总计: ${formatBytes(stats.disk.total)} | 阈值: ${thresholds.disk}%`}
                         gradient="linear-gradient(135deg, #1f3d2d 0%, #1a1a2e 100%)"
+                        isAlert={alerts.disk}
+                        alertType="disk"
                     >
                         <div className="card-body">
                             <div className="chart-row">
@@ -565,6 +952,7 @@ const App = () => {
                                     size={120} 
                                     strokeWidth={10} 
                                     color="#81c784" 
+                                    isAlert={alerts.disk}
                                 />
                                 <div className="bar-chart-container">
                                     <BarChart 
@@ -572,6 +960,7 @@ const App = () => {
                                         width={200} 
                                         height={150} 
                                         color="#81c784" 
+                                        isAlert={alerts.disk}
                                     />
                                 </div>
                             </div>
@@ -582,8 +971,91 @@ const App = () => {
                                     height={120} 
                                     color="#81c784"
                                     label="Disk"
+                                    isAlert={alerts.disk}
                                 />
                             </div>
+                        </div>
+                    </Card>
+                    
+                    <Card 
+                        title="GPU 监控" 
+                        value={stats.gpu.usage.toFixed(1) + '%'}
+                        subtitle={`${stats.gpu.name} | 显存: ${formatBytes(stats.gpu.memoryUsed)} / ${formatBytes(stats.gpu.memoryTotal)} | 阈值: ${thresholds.gpu}%`}
+                        gradient="linear-gradient(135deg, #3d1f1f 0%, #1a1a2e 100%)"
+                        isAlert={alerts.gpu}
+                        alertType="gpu"
+                    >
+                        <div className="card-body">
+                            <div className="chart-row">
+                                <CircularProgress 
+                                    value={stats.gpu.usage} 
+                                    size={120} 
+                                    strokeWidth={10} 
+                                    color="#ff7043" 
+                                    isAlert={alerts.gpu}
+                                />
+                                <div className="bar-chart-container">
+                                    <BarChart 
+                                        data={gpuBarData} 
+                                        width={200} 
+                                        height={150} 
+                                        color="#ff7043" 
+                                        isAlert={alerts.gpu}
+                                    />
+                                </div>
+                            </div>
+                            <div className="line-chart-container">
+                                <LineChart 
+                                    data={gpuHistory} 
+                                    width={380} 
+                                    height={120} 
+                                    color="#ff7043"
+                                    label="GPU"
+                                    isAlert={alerts.gpu}
+                                />
+                            </div>
+                        </div>
+                    </Card>
+                    
+                    <Card 
+                        title="网络流量监控" 
+                        value={`↓${formatSpeed(stats.network.download)} ↑${formatSpeed(stats.network.upload)}`}
+                        subtitle={`峰值: ↓${formatSpeed(networkPeak.download)} ↑${formatSpeed(networkPeak.upload)}`}
+                        gradient="linear-gradient(135deg, #1f2d3d 0%, #1a1a2e 100%)"
+                    >
+                        <div className="card-body">
+                            <div className="network-legend">
+                                <span className="legend-item">
+                                    <span className="legend-color" style={{ background: '#4fc3f7' }}></span>
+                                    下载
+                                </span>
+                                <span className="legend-item">
+                                    <span className="legend-color" style={{ background: '#ff9800' }}></span>
+                                    上传
+                                </span>
+                            </div>
+                            <div className="line-chart-container">
+                                <NetworkLineChart 
+                                    uploadData={uploadHistory}
+                                    downloadData={downloadHistory}
+                                    width={380} 
+                                    height={150}
+                                />
+                            </div>
+                        </div>
+                    </Card>
+                    
+                    <Card 
+                        title="TOP 进程排行" 
+                        value={`${stats.processes.length} 个进程`}
+                        subtitle="点击 ✕ 结束进程"
+                        gradient="linear-gradient(135deg, #2d2d1f 0%, #1a1a2e 100%)"
+                    >
+                        <div className="card-body">
+                            <ProcessList 
+                                processes={stats.processes} 
+                                onKillProcess={handleKillProcess}
+                            />
                         </div>
                     </Card>
                 </div>
@@ -593,6 +1065,10 @@ const App = () => {
                 <span>实时刷新间隔: 1秒</span>
                 <span className="divider">|</span>
                 <span>数据点: {cpuHistory.length}</span>
+                <span className="divider">|</span>
+                <span style={{ color: alerts.cpu || alerts.memory || alerts.disk || alerts.gpu ? '#ff4444' : '#666' }}>
+                    {alerts.cpu || alerts.memory || alerts.disk || alerts.gpu ? '⚠️ 有资源超过阈值' : '✓ 所有资源正常'}
+                </span>
             </footer>
         </div>
     );
