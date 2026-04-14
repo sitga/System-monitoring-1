@@ -1,8 +1,19 @@
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, screen } = require('electron');
 const path = require('path');
 const os = require('os');
+const fs = require('fs');
 
 let mainWindow;
+let miniWindow;
+let settings = {
+    theme: 'dark',
+    cardBgColor: '',
+    cpuLineColor: '#4fc3f7',
+    memoryLineColor: '#ba68c8',
+    diskLineColor: '#81c784',
+    refreshInterval: 1000,
+    chartType: 'line'
+};
 
 function createWindow() {
     mainWindow = new BrowserWindow({
@@ -25,7 +36,22 @@ function createWindow() {
     mainWindow.webContents.openDevTools();
 }
 
-app.whenReady().then(createWindow);
+app.whenReady().then(() => {
+    loadSettings();
+    createWindow();
+    
+    setInterval(async () => {
+        const cpuUsage = getCpuUsage();
+        const memoryUsage = getMemoryUsage();
+        const diskUsage = await getDiskUsage();
+        broadcastStats({
+            cpu: cpuUsage,
+            memory: memoryUsage,
+            disk: diskUsage,
+            timestamp: Date.now()
+        });
+    }, 1000);
+});
 
 app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') {
@@ -38,6 +64,73 @@ app.on('activate', () => {
         createWindow();
     }
 });
+
+const settingsPath = path.join(app.getPath('userData'), 'settings.json');
+
+function loadSettings() {
+    try {
+        if (fs.existsSync(settingsPath)) {
+            const data = fs.readFileSync(settingsPath, 'utf8');
+            settings = { ...settings, ...JSON.parse(data) };
+        }
+    } catch (e) {
+        console.log('Failed to load settings:', e);
+    }
+}
+
+function saveSettings(newSettings) {
+    try {
+        settings = { ...settings, ...newSettings };
+        fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2));
+        return true;
+    } catch (e) {
+        console.log('Failed to save settings:', e);
+        return false;
+    }
+}
+
+function createMiniWindow() {
+    if (miniWindow) {
+        miniWindow.focus();
+        return;
+    }
+
+    const { width, height } = screen.getPrimaryDisplay().workAreaSize;
+    
+    miniWindow = new BrowserWindow({
+        width: 200,
+        height: 120,
+        x: width - 220,
+        y: 50,
+        alwaysOnTop: true,
+        transparent: true,
+        frame: false,
+        resizable: false,
+        backgroundColor: '#00000000',
+        webPreferences: {
+            nodeIntegration: false,
+            contextIsolation: true,
+            preload: path.join(__dirname, 'preload.js')
+        }
+    });
+
+    miniWindow.loadFile(path.join(__dirname, 'src', 'mini.html'));
+    
+    miniWindow.on('closed', () => {
+        miniWindow = null;
+    });
+
+    miniWindow.setAlwaysOnTop(true, 'screen-saver');
+}
+
+function broadcastStats(stats) {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('stats-update', stats);
+    }
+    if (miniWindow && !miniWindow.isDestroyed()) {
+        miniWindow.webContents.send('stats-update', stats);
+    }
+}
 
 let previousCpuInfo = os.cpus();
 
@@ -166,4 +259,50 @@ ipcMain.handle('get-cpu-info', () => {
         cores: cpus.length,
         speed: cpus[0].speed
     };
+});
+
+ipcMain.handle('load-settings', () => {
+    return settings;
+});
+
+ipcMain.handle('save-settings', (_, newSettings) => {
+    return saveSettings(newSettings);
+});
+
+ipcMain.handle('open-mini-window', () => {
+    createMiniWindow();
+    return true;
+});
+
+ipcMain.handle('close-mini-window', () => {
+    if (miniWindow) {
+        miniWindow.close();
+        miniWindow = null;
+    }
+    return true;
+});
+
+ipcMain.handle('toggle-main-window', () => {
+    if (mainWindow) {
+        if (mainWindow.isMinimized()) {
+            mainWindow.restore();
+        }
+        mainWindow.show();
+        mainWindow.focus();
+    }
+    return true;
+});
+
+ipcMain.handle('export-csv', async (_, data) => {
+    const desktopPath = app.getPath('desktop');
+    const filePath = path.join(desktopPath, `system-monitor-${Date.now()}.csv`);
+    
+    try {
+        const header = 'timestamp,cpu,memory,disk\n';
+        const rows = data.map(d => `${d.timestamp},${d.cpu},${d.memory},${d.disk}\n`).join('');
+        fs.writeFileSync(filePath, header + rows);
+        return { success: true, path: filePath };
+    } catch (e) {
+        return { success: false, error: e.message };
+    }
 });
